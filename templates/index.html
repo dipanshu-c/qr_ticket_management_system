@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Ticket Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>QR Ticket Management System</h1>
+            <nav class="nav-tabs">
+                <button class="nav-tab active" data-tab="config">Email Setup</button>
+                <button class="nav-tab" data-tab="upload">CSV Upload</button>
+                <button class="nav-tab" data-tab="qr-generator">QR Generator</button>
+                <button class="nav-tab" data-tab="email">Bulk Email</button>
+                <button class="nav-tab" data-tab="scanner">QR Scanner</button>
+                <button class="nav-tab" data-tab="reports">Reports</button>
+            </nav>
+        </header>
+
+        <!-- Email Configuration Section -->
+        <section id="config" class="tab-content active">
+            <div class="card">
+                <div class="card__header">
+                    <h2>📧 Email Configuration</h2>
+                </div>
+                <div class="card__body">
+                    <div class="alert alert--info">
+                        <strong>Setup Required:</strong> Configure your email settings to send QR tickets to participants.
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Your Email Address</label>
+                        <input type="email" id="senderEmail" class="form-control" placeholder="dipanshuchaudhary@gmail.com" value="dipanshuchaudhary@gmail.com" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">App Password (not your regular password)</label>
+                        <input type="password" id="senderPassword" class="form-control" placeholder="lvld cskd ckzn lguo" value="lvld cskd ckzn lguo" />
+                        <small class="form-help">
+                            For Gmail: Go to Account Settings → Security → 2-Step Verification → App Passwords
+                        </small>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Sender Name</label>
+                        <input type="text" id="senderName" class="form-control" value="Event Team" />
+                    </div>
+
+                    <button id="testEmailConfig" class="btn btn--primary btn--full-width">
+                        Test & Save Email Configuration
+                    </button>
+
+                    <div id="emailConfigStatus" class="mt-16"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CSV Upload Section -->
+        <section id="upload" class="tab-content">
+            <div class="card">
+                <div class="card__header">
+                    <h2>📁 Upload Participants CSV</h2>
+                </div>
+                <div class="card__body">
+                    <div class="form-group">
+                        <label class="form-label">CSV File (ticket_id, name, gender, mobile, email)</label>
+                        <input type="file" id="csvFile" class="form-control" accept=".csv" />
+                    </div>
+
+                    <button id="uploadCSV" class="btn btn--primary btn--full-width">
+                        Upload & Process CSV
+                    </button>
+
+                    <div id="uploadStatus" class="mt-16"></div>
+
+                    <div id="participantStats" class="stats-container" style="display: none;">
+                        <div class="stat-card">
+                            <span class="stat-number" id="totalParticipants">0</span>
+                            <span class="stat-label">Total Participants</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-number" id="qrGenerated">0</span>
+                            <span class="stat-label">QR Codes Generated</span>
+                        </div>
+                    </div>
+
+                    <div id="participantsList" class="participants-list" style="display: none;"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- QR Generator Section -->
+        <section id="qr-generator" class="tab-content">
+            <div class="card">
+                <div class="card__header">
+                    <h2>🔳 QR Code Generator</h2>
+                </div>
+                <div class="card__body">
+                    <button id="generateQR" class="btn btn--primary btn--full-width" disabled>
+                        Generate All QR Codes
+                    </button>
+
+                    <div id="qrProgress" class="progress-container" style="display: none;">
+                        <div class="progress-bar">
+                            <div id="qrProgressFill" class="progress-fill"></div>
+                        </div>
+                        <p id="qrProgressText">Generating QR codes...</p>
+                    </div>
+
+                    <div id="qrGrid" class="qr-grid"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bulk Email Section -->
+        <section id="email" class="tab-content">
+            <div class="card">
+                <div class="card__header">
+                    <h2>📧 Bulk Email System</h2>
+                </div>
+                <div class="card__body">
+                    <div class="form-group">
+                        <label class="form-label">Email Template</label>
+                        <textarea id="emailTemplate" class="form-control" rows="8">Namaste {name}!
+
+Thank you for registering for our event. Please find your unique QR ticket details below.
+
+Event Details:
+- Date: September 29, 2025
+- Time: 4:00 PM onwards
+- Venue: Event Hall
+
+Please present this QR code at the entry gate.
+
+See you there!
+Event Team</textarea>
+                        <small class="form-help">Use {name} and {ticket_id} as placeholders</small>
+                    </div>
+
+                    <button id="sendBulkEmails" class="btn btn--primary btn--full-width" disabled>
+                        Send QR Tickets via Email
+                    </button>
+
+                    <div id="emailProgress" class="progress-container" style="display: none;">
+                        <div class="progress-bar">
+                            <div id="emailProgressFill" class="progress-fill"></div>
+                        </div>
+                        <p id="emailProgressText">Sending emails...</p>
+                    </div>
+
+                    <div id="emailResults" class="mt-16"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- QR Scanner Section -->
+        <section id="scanner" class="tab-content">
+            <div class="card">
+                <div class="card__header">
+                    <h2>📱 QR Code Scanner</h2>
+                </div>
+                <div class="card__body">
+                    <div class="scanner-container">
+                        <video id="qrVideo" class="qr-video" style="display: none;"></video>
+                        <canvas id="qrCanvas" style="display: none;"></canvas>
+
+                        <div class="scanner-controls">
+                            <button id="startScanner" class="btn btn--primary btn--large">
+                                📷 Start Camera Scanner
+                            </button>
+                            <button id="stopScanner" class="btn btn--secondary btn--large" style="display: none;">
+                                ⏹️ Stop Scanner
+                            </button>
+                        </div>
+
+                        <div class="manual-input">
+                            <h3>Manual QR Data Entry</h3>
+                            <textarea id="manualQRData" class="form-control" rows="3" placeholder="Paste QR code data here..."></textarea>
+                            <button id="validateManualQR" class="btn btn--secondary btn--full-width">
+                                Validate QR Data
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="scanResults" class="scan-results"></div>
+
+                    <div id="entryControls" class="entry-controls" style="display: none;">
+                        <div class="participant-info">
+                            <div id="participantDetails"></div>
+                        </div>
+                        <div class="entry-buttons">
+                            <button id="grantEntry" class="btn btn--success btn--large">
+                                ✅ Grant Entry
+                            </button>
+                            <button id="denyEntry" class="btn btn--danger btn--large">
+                                ❌ Deny Entry
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Reports Section -->
+        <section id="reports" class="tab-content">
+            <div class="card">
+                <div class="card__header">
+                    <h2>📊 Event Reports</h2>
+                </div>
+                <div class="card__body">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <span class="stat-number" id="reportTotal">0</span>
+                            <span class="stat-label">Total Participants</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-number" id="reportEntries">0</span>
+                            <span class="stat-label">Entries Granted</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-number" id="reportQR">0</span>
+                            <span class="stat-label">QR Codes Generated</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-number" id="reportPending">0</span>
+                            <span class="stat-label">Pending Entries</span>
+                        </div>
+                    </div>
+
+                    <button id="refreshReports" class="btn btn--secondary btn--full-width">
+                        🔄 Refresh Reports
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
